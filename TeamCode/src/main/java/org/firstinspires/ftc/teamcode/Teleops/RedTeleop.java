@@ -25,7 +25,6 @@ import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
-//import org.firstinspires.ftc.teamcode.subsystems.GoalPos;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -39,7 +38,7 @@ public class RedTeleop extends LinearOpMode {
     private DcMotorEx flyWheel1;
     private DcMotorEx flyWheel2;
     private Servo stopper;
-    //protected GoalPos goal;
+
     private AprilTagProcessor aprilTag;
     private VisionPortal visionPortal;
     boolean fieldCentric = false;
@@ -54,7 +53,7 @@ public class RedTeleop extends LinearOpMode {
     double intakePower = 0;
     double FWTarget1 = 0;
     double FWTarget2 = 0;
-    double FWVal1 = 700;
+    double FWVal1 = 1000;
     double FWVal2 = 1000;
     boolean FWPressed = false;
     double turretTarget = 0.5;
@@ -66,7 +65,7 @@ public class RedTeleop extends LinearOpMode {
 
     //forward = 0, 2
     //backwards = 1, 3
-    double stopperPos = 0.15;
+    double stopperPos = 0.2;
     double turretPos;
     double FWV1;
     double FWV2;
@@ -96,7 +95,6 @@ public class RedTeleop extends LinearOpMode {
 
     private ElapsedTime clickCD = new ElapsedTime();
     PIDFCoefficients fwPID = new PIDFCoefficients(RobotConstants.FLYWHEEL_P, RobotConstants.FLYWHEEL_I, RobotConstants.FLYWHEEL_D, RobotConstants.FLYWHEEL_F);
-    //protected GoalPos createGoal() {return new GoalPos(30, 50, 15.5);} //update
 
     protected String[] targetTagId() {
         return new String[]{RobotConstants.TAG_RA, RobotConstants.TAG_RS};
@@ -104,7 +102,7 @@ public class RedTeleop extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        //goal = createGoal();
+
         tagA = new ApriltagPos(30, 0, 48);
         tagS = new ApriltagPos(100, 0, 24);
 
@@ -155,6 +153,8 @@ public class RedTeleop extends LinearOpMode {
                 cameraControls();
             }
 
+            // update variables
+
             follower.update();
             pose = follower.pose();
             xPos = pose.x();
@@ -162,25 +162,6 @@ public class RedTeleop extends LinearOpMode {
             heading = pose.heading();
             rangeRA = tagA.findRange(xPos, yPos);
             rangeRS = tagS.findRange(xPos, yPos);
-
-            //new stuff
-            /*
-            leadK = 0.002 * range + 0.2; //0.0033
-            shootXPos = follower.velocity().vx * leadK;
-            shootYPos = follower.velocity().vy * leadK;
-            Range.clip(leadK, 0, 0.4);
-            if(gamepad1.dpad_up || gamepad2.dpad_up){
-                headingOffset = heading;
-            }
-            if(tagA.isFound()){
-                range = tagA.findRange(shootXPos + xPos, shootYPos + yPos);
-            }
-            else if (tagS.isFound()){
-                range = tagS.findRange(shootXPos + xPos, shootYPos + yPos);
-            }
-
-             */
-            //end of new stuff
 
             turretPos = turret.getPosition();
 
@@ -203,7 +184,6 @@ public class RedTeleop extends LinearOpMode {
                 aiming(detectedTags);
                 if(!tagA.isFound() && !tagS.isFound()){
                     turretTarget = 0.5;
-
                 }
                 turret.setPosition(turretTarget);
             }
@@ -320,11 +300,11 @@ public class RedTeleop extends LinearOpMode {
 
     public void setIntakePower(){
         if (gamepad1.left_trigger > 0.1) {
-            stopperPos = 0.4;
-            intakePower = 0.65;
+            stopperPos = 0.28;
+            intakePower = 0.5;
         } else if(gamepad1.a){
-            stopperPos = 0.15;
-            intakePower = -0.3;
+            stopperPos = 0.2;
+            intakePower = -0.25;
         }
     }
 
@@ -382,8 +362,8 @@ public class RedTeleop extends LinearOpMode {
         }
 
         if(tagS.status() == ApriltagPos.Status.ACTIVE){
-            turretTarget = tagS.findAngle(xPos, yPos);
-            range = tagS.findRange(xPos, yPos);
+            turretTarget = tagA.findAngle(xPos, yPos);
+            range = tagA.findRange(xPos, yPos);
         }else {
             turretTarget = tagA.findAngle(xPos, yPos);
             range = tagA.findRange(xPos, yPos);
@@ -423,30 +403,22 @@ public class RedTeleop extends LinearOpMode {
         }
         FWTarget1 = FWVal1;
         FWTarget2 = FWVal2;
-
-        //FWTarget1 = range * 8 + 700 ;
-        //FWTarget2 = range * 8 + 1000 ;
-
-
-
-
-
-
-        feedPower = 0.75;
+        feedPower = 0.9;
         if (gamepad1.x) {
 
             //setting target velocity
             if(Math.abs(FWV1) >= Math.abs(FWTarget1) && Math.abs(FWV2) >= Math.abs(FWTarget2)){
-
-                stopperPos = 0.15;  // open
-                if(stopper.getPosition() <= stopperPos) {
-                    intakePower = feedPower; //Math.min(feedPower + 2 * turretTimer.milliseconds(), feedPower + 500);
+                if(timerReset){
+                    turretTimer.reset();
+                    timerReset = true;
                 }
+                stopperPos = 0.2;  // open
+                intakePower = Math.min(feedPower + 2 * turretTimer.milliseconds(), feedPower+500);
             }else{
                 timerReset = false;
             }
         } else {
-            stopperPos = 0.4; // closed
+            stopperPos = 0.28; // closed
             if(idle) {
                 FWTarget1 *= 0.75;
                 FWTarget2 *= 0.75;

@@ -19,7 +19,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-@TeleOp(name = "ThriftyCam Test")
+@TeleOp(name = "ThriftyCam Test", group = "Teleops")
 public class WebcamTest extends LinearOpMode {
 
     // Camera configuration
