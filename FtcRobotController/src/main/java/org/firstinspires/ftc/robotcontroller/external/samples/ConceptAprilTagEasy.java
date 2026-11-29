@@ -169,10 +169,18 @@ public class ConceptAprilTagEasy extends LinearOpMode {
         telemetry.addLine("PRY = Pitch, Roll & Yaw (XYZ Rotation)");
         telemetry.addLine("RBE = Range, Bearing & Elevation");
         }
-            private void rotateDirection (AprilTagDetection detection, r) {
-                if (detection.ftcPose.bearing < 20 && detection.ftcPose.bearing > 0);
+            //added method that detects the bearing value and returns an r(rotational) value based on the bearing value
+            private double rotateDirection (AprilTagDetection detection) {
+                double r = Range.clip(-gamepad1.right_stick_x, -1, 1);
+                if (detection.ftcPose != null && detection.ftcPose.bearing < 20 && detection.ftcPose.bearing > 0)
                 {
-                    r =-0.25;
+                    return r =-0.5;
+                }
+                else if (detection.ftcPose != null && detection.ftcPose.bearing < 0 && detection.ftcPose.bearing > - 20) {
+                    return r = 0.5;
+                }
+                else {
+                    return r = 0;
                 }
         }
 }
