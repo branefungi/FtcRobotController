@@ -12,7 +12,9 @@ public final class RobotConstants {
     public static final String FLYWHEEL_TWO_MOTOR = "FW2";
     public static final String STOPPER_SERVO = "stopper";
     public static final String FLAP_SERVO = "flap";
+    public static final String FLOWER_THING = "flower thing";
     public static final String WEBCAM = "Webcam 1";
+
 
     public static final double FLYWHEEL_P = 350;
     public static final double FLYWHEEL_I = 0;
@@ -24,7 +26,7 @@ public final class RobotConstants {
     public static final double CAMERA_HEIGHT = 12; //camera inches above the ground
     public static final double CAMERA_FORWARD_OFFSET_IN = 0; //offset in direction camera is facing, in front of center is positive
     public static final double CAMERA_ANGLE = 60; // degrees from facing straight forward (angled up is positive)
-    public static final int CAMERA_EXPOSURE_MS = 10;
+    public static final int CAMERA_EXPOSURE_MS = 15;
     public static final String TAG_RA = "RED AUDIENCE";
     public static final String TAG_RS = "RED SCORING";
     public static final String TAG_BA = "BLUE AUDIENCE";

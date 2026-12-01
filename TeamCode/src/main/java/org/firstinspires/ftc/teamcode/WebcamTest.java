@@ -11,6 +11,7 @@ import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.ExposureControl;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.GainControl;
 
+import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
 import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
@@ -29,11 +30,10 @@ public class WebcamTest extends LinearOpMode {
     private static final int CAMERA_HEIGHT = 480;
 
     // Camera exposure and gain
-    private static final long EXPOSURE_MS = 10;
-    private static final int CAMERA_GAIN = 1;
+    private static final long EXPOSURE_MS = 15;
 
     // AprilTag configuration
-    private static final float APRILTAG_DECIMATION = 2;
+    private static final float APRILTAG_DECIMATION = 1;
 
     private AprilTagProcessor aprilTag;
     private VisionPortal visionPortal;
@@ -47,10 +47,11 @@ public class WebcamTest extends LinearOpMode {
 
     private String exposureStatus = "Not set";
     private String gainStatus = "Not set";
+    Drivetrain drivetrain;
 
     @Override
     public void runOpMode() {
-
+        drivetrain = new Drivetrain(hardwareMap, gamepad1, telemetry, false, false);
         initWebcam();
 
         telemetry.addLine("Initializing ThriftyCam...");
@@ -59,6 +60,7 @@ public class WebcamTest extends LinearOpMode {
         waitForStart();
 
         while (opModeIsActive()) {
+            drivetrain.Teleop(0);
 
             // Detect when the camera begins streaming
             if (!streamStarted &&
@@ -95,11 +97,6 @@ public class WebcamTest extends LinearOpMode {
             );
 
             telemetry.addData(
-                    "Gain",
-                    gainStatus
-            );
-
-            telemetry.addData(
                     "Camera State",
                     visionPortal.getCameraState()
             );
@@ -117,7 +114,7 @@ public class WebcamTest extends LinearOpMode {
 
         // Create AprilTag processor
         aprilTag = new AprilTagProcessor.Builder()
-                .setLensIntrinsics(560.8, 732.2, 400.0, 326.0)
+                .setLensIntrinsics(448.64, 539.04, 320.0, 240.0)
                 .build();
 
         aprilTag.setDecimation(APRILTAG_DECIMATION);
@@ -159,21 +156,9 @@ public class WebcamTest extends LinearOpMode {
 
             exposureControl.setMode(ExposureControl.Mode.Manual);
 
-            long minExposure = exposureControl.getMinExposure(TimeUnit.MILLISECONDS);
+            boolean success = exposureControl.setExposure(EXPOSURE_MS, TimeUnit.MILLISECONDS);
 
-            long maxExposure = exposureControl.getMaxExposure(TimeUnit.MILLISECONDS);
-
-            if (EXPOSURE_MS >= minExposure && EXPOSURE_MS <= maxExposure) {
-                boolean success = exposureControl.setExposure(EXPOSURE_MS, TimeUnit.MILLISECONDS);
-
-                exposureStatus = success ? EXPOSURE_MS + " ms" : "Failed to set";
-
-            } else {
-                exposureStatus = "Outside supported range";
-            }
-
-        } else {
-            exposureStatus = "Manual exposure unavailable";
+            exposureStatus = success ? EXPOSURE_MS + " ms" : "Failed to set";
         }
     }
 
