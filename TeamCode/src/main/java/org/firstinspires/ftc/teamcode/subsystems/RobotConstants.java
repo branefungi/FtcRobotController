@@ -13,13 +13,14 @@ public final class RobotConstants {
     public static final String STOPPER_SERVO = "stopper";
     public static final String FLAP_SERVO = "flap";
     public static final String WEBCAM = "Webcam 1";
+    public static final String FLOWER_THING = "flower thing";
 
     public static final double FLYWHEEL_P = 350;
     public static final double FLYWHEEL_I = 0;
     public static final double FLYWHEEL_D = 0;
     public static final double FLYWHEEL_F = 13;
-    public static final double TURRET_MIN_TICKS = 0.25;
-    public static final double TURRET_MAX_TICKS = 1;
+    public static final double TURRET_MIN_TICKS = 0.0;
+    public static final double TURRET_MAX_TICKS = 0.6;
     public static final double TURRET_TICKS_PER_DEGREE = 0.5/180.0;
     public static final double CAMERA_HEIGHT = 12; //camera inches above the ground
     public static final double CAMERA_FORWARD_OFFSET_IN = 0; //offset in direction camera is facing, in front of center is positive

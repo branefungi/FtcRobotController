@@ -13,7 +13,8 @@ public class ApriltagPos {
         NEITHER
     }
     private Status status;
-
+    private long lastSeenTime = 0;
+    private static final long DETECTION_TIMEOUT_MS = 500;
     public ApriltagPos(double X, double Y, double Z) {
         found = false;
         a = X;
@@ -75,6 +76,8 @@ public class ApriltagPos {
         double c2 = RobotConstants.CAMERA_HEIGHT + dist * Math.cos(phi);
         if(Double.isFinite(a2) && Double.isFinite(b2) && Double.isFinite(c2)) {
             found = true;
+            lastSeenTime = System.currentTimeMillis();
+
             a = a * (1 - alpha) + a2 * alpha;
             b = b * (1 - alpha) + b2 * alpha;
             c = c * (1 - alpha) + c2 * alpha;
@@ -89,7 +92,11 @@ public class ApriltagPos {
             }
         }
     }
-
+    public void updateFoundStatus() {
+        if(System.currentTimeMillis() - lastSeenTime > DETECTION_TIMEOUT_MS) {
+            found = false;
+        }
+    }
     public double findRange(double x, double y){
         return Math.sqrt(
                 Math.pow(a - x, 2) + Math.pow(b - y, 2)
