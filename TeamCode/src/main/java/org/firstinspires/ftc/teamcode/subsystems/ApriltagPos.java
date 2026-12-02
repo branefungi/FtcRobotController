@@ -76,10 +76,10 @@ public class ApriltagPos {
 //        b = (b * weight + b2) / (weight + 1);
 //    }
 
-    public void update(double alpha, double x, double y, double heading, double elevation, double dist){
+    public void update(double alpha, double X, double Y, double heading, double elevation, double dist){
         double phi = Math.PI/2 - elevation;
-        double x2 = x + dist * Math.cos(heading) * Math.sin(phi);
-        double y2 = y + dist * Math.sin(heading) * Math.sin(phi);
+        double x2 = X + dist * Math.cos(heading) * Math.sin(phi);
+        double y2 = Y + dist * Math.sin(heading) * Math.sin(phi);
         double z2 = RobotConstants.CAMERA_HEIGHT + dist * Math.cos(phi);
         if(Double.isFinite(x2) && Double.isFinite(y2) && Double.isFinite(z2)) {
             found = true;
