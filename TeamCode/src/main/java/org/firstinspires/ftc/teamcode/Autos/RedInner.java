@@ -15,6 +15,8 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import static com.pedropathing.api.Paths.*;
 
+import android.util.Size;
+
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -22,14 +24,21 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
+import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.ExposureControl;
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.ApriltagPos;
 import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
-import org.firstinspires.ftc.teamcode.subsystems.RobotConstants;
+import static org.firstinspires.ftc.teamcode.subsystems.RobotConstants.*;
 import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
+
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
 @Autonomous(name = "Red Inner", group = "Auto")
 public class RedInner extends LinearOpMode {
     private Follower follower;
@@ -50,6 +59,34 @@ public class RedInner extends LinearOpMode {
     private boolean streamStarted = false;
     private double camStreamingTime;
     private boolean cameraSettingsApplied = false;
+    protected ApriltagPos tagA;
+    protected ApriltagPos tagS;
+    double bearing = 0;
+    double elevation = 0;
+    double range = 30;
+
+    Pose pose;
+    double xPos;
+    double yPos;
+    double heading;
+    double rangeRA;
+    double rangeRS;
+    double turretPos;
+    double FWV1;
+    double FWV2;
+
+    double turretTarget;
+    double flowerThingPos;
+    double intakePower;
+    double FWTarget1;
+    double FWTarget2;
+    double stopperPos;
+
+    protected String[] targetTagId() {
+        return new String[]{TAG_RA, TAG_RS};
+    }
+
+
     protected Pose start = p.of(62, 9, 180);
     protected Pose garden = p.of(9, 9, 180);
     protected Pose shoot = p.of(30,10,180);
@@ -75,7 +112,7 @@ public class RedInner extends LinearOpMode {
     protected void createAutoCommands() {
         schedule(
                 parallel(
-                    sequential(InitCamera, Aim),
+                    sequential(SetupCamera, Aim),
                     sequential( // START MAIN SEQUENCE
                             follow(follower, moveGarden()),
                             follow(follower, moveShoot()),
@@ -95,96 +132,164 @@ public class RedInner extends LinearOpMode {
         follower.update();
 
         waitForStart();
+        initWebcam();
         createAutoCommands();
         while (opModeIsActive()) {
+            follower.update();
+            pose = follower.pose();
+            xPos = pose.x();
+            yPos = pose.y();
+            heading = pose.heading();
+            rangeRA = tagA.findRange(xPos, yPos);
+            rangeRS = tagS.findRange(xPos, yPos);
+            turretPos = turret.getPosition();
+            FWV1 = flyWheel1.getVelocity();
+            FWV2 = flyWheel2.getVelocity();
+
+
+            turret.setPosition(turretTarget);
+            flowerThing.setPosition(flowerThingPos);
+            intake.setPower(intakePower);
+            flyWheel1.setVelocity(FWTarget1);
+            flyWheel2.setVelocity(FWTarget2);
+            stopper.setPosition(stopperPos);
+
+            botTelemetry();
+
+
             follower.update();
             Scheduler.execute();
         }
     }
 
-    Command InitCamera = Command.build()
+    private void initWebcam() {
+
+        // Create AprilTag processor
+        aprilTag = new AprilTagProcessor.Builder()
+                .setLensIntrinsics(448.64, 539.04, 320.0, 240.0)
+                .build();
+
+        aprilTag.setDecimation(1);
+
+        // Create VisionPortal
+        VisionPortal.Builder builder = new VisionPortal.Builder();
+
+        // Connect ThriftyCam
+        builder.setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"));
+
+        // Camera resolution
+        builder.setCameraResolution(new Size(640, 480));
+
+        // Use MJPEG for reduced USB bandwidth
+        builder.setStreamFormat(VisionPortal.StreamFormat.MJPEG);
+
+        // Disable preview to reduce processing overhead
+        builder.enableLiveView(false);
+
+        // Add AprilTag processor
+        builder.addProcessor(aprilTag);
+
+
+        // Initialize camera
+        visionPortal = builder.build();
+    }
+
+    public void botTelemetry(){
+        telemetry.update();
+    }
+
+    Command SetupCamera = Command.build()
             .setStart(() -> {
                 // executed on start
             })
             .setExecute(() -> {
-                // executed on execute
+                if (!streamStarted && visionPortal.getCameraState() == VisionPortal.CameraState.STREAMING) {
+                    camStreamingTime = opModeTimer.milliseconds();
+                    streamStarted = true;
+                }
+                if(opModeTimer.milliseconds() > camStreamingTime + 500) {
+                    ExposureControl exposureControl = visionPortal.getCameraControl(ExposureControl.class);
+
+                    // Configure exposure
+                    if (exposureControl != null && exposureControl.isModeSupported(ExposureControl.Mode.Manual)) {
+                        exposureControl.setMode(ExposureControl.Mode.Manual);
+                        exposureControl.setExposure(CAMERA_EXPOSURE_MS, TimeUnit.MILLISECONDS);
+                    }
+                }
             })
-            .setDone(() -> true)
-            .setEnd(endCondition -> {
-                // executed on end
-            });
+            .setDone(() -> streamStarted && !cameraSettingsApplied);
     Command Aim = Command.build()
             .setStart(() -> {
                 // executed on start
             })
             .setExecute(() -> {
-//                for (AprilTagDetection detection : detectedTags) {
-//                    if (detection instanceof AprilTagClusterDetection) {
-//                        telemetry.addData("TAGS", ((AprilTagClusterDetection) detection).metadata.name);
-//                        camRange =  detection.ftcPose.range - 4.31319 - RobotConstants.CAMERA_FORWARD_OFFSET_IN;
-//                        bearing = -detection.ftcPose.bearing; //temp change
-//                        elevation =  -detection.ftcPose.elevation + RobotConstants.CAMERA_ANGLE;
-//
-//                        bearing += startingAngle + Math.toDegrees(heading) + (turretPos - 0.5) * (1/RobotConstants.TURRET_TICKS_PER_DEGREE);   // in degrees
-//                        bearing = Math.toRadians(bearing);
-//                        elevation = Math.toRadians(elevation);
-//
-//                        if(((AprilTagClusterDetection) detection).metadata.name.equals(targetTagId()[0])){
-//                            if(tagA.isFound() && !gamepad2.a){
-//                                tagA.update(0.1, xPos, yPos, bearing, elevation, camRange);
-//                            }else{
-//                                tagA.update(1, xPos, yPos, bearing, elevation, camRange);
-//                            }
-//                            if(tagA.status() == ApriltagPos.Status.ACTIVE){
-//                                tagS.setZ(29);
-//                                tagS.setStatus(ApriltagPos.Status.INACTIVE);
-//                            }
-//                            if(tagA.status() == ApriltagPos.Status.INACTIVE){
-//                                tagS.setZ(48);
-//                                tagS.setStatus(ApriltagPos.Status.ACTIVE);
-//                            }
-//                            telemetry.addData("Bearing to goal", detection.ftcPose.bearing);
-//
-//                            continue;
-//                        }
-//                        if(((AprilTagClusterDetection) detection).metadata.name.equals(targetTagId()[1])){
-//                            if(tagS.isFound() && !gamepad2.a){
-//                                tagS.update(0.1, xPos, yPos, bearing, elevation, camRange);
-//                            }else{
-//                                tagS.update(1, xPos, yPos, bearing, elevation, camRange);
-//                            }
-//                            if(tagS.status() == ApriltagPos.Status.ACTIVE){
-//                                tagA.setZ(29);
-//                                tagA.setStatus(ApriltagPos.Status.INACTIVE);
-//                            }
-//                            if(tagS.status() == ApriltagPos.Status.INACTIVE){
-//                                tagA.setZ(48);
-//                                tagA.setStatus(ApriltagPos.Status.ACTIVE);
-//                            }
-//                            continue;
-//                        }
-//                    }
-//                }
-//
-//                if(tagS.status() == ApriltagPos.Status.ACTIVE){
-//                    turretTarget = tagS.findAngle(xPos, yPos);
-//                    range = tagS.findRange(xPos, yPos);
-//                }else {
-//                    turretTarget = tagA.findAngle(xPos, yPos);
-//                    range = tagA.findRange(xPos, yPos);
-//                }
-//
-//                turretTarget = turretTarget - startingAngle - Math.toDegrees(heading);
-//
-//                turretTarget = RobotConstants.TURRET_TICKS_PER_DEGREE * (turretTarget) + 0.5; // convert to encoder ticks + test
-//                if (turretTarget > highLimit + (RobotConstants.TURRET_TICKS_PER_DEGREE) * 30.0) { //wrap angle
-//                    turretTarget -= 360 * RobotConstants.TURRET_TICKS_PER_DEGREE;
-//                } else if (turretTarget < lowLimit - (RobotConstants.TURRET_TICKS_PER_DEGREE) * 30.0) {
-//                    turretTarget += 360 * RobotConstants.TURRET_TICKS_PER_DEGREE;
-//                }
-//
-//                // hardware limit
-//                turretTarget = Range.clip(turretTarget, lowLimit, highLimit); //(Math.toDegrees(Math.atan(3.5 / range)));
+                List<AprilTagDetection> detectedTags = aprilTag.getDetections();
+                for (AprilTagDetection detection : detectedTags) {
+                    if (detection instanceof AprilTagClusterDetection) {
+                        double camRange =  detection.ftcPose.range - 4.31319 - CAMERA_FORWARD_OFFSET_IN;
+                        double bearing = -detection.ftcPose.bearing; //temp change
+                        double elevation =  -detection.ftcPose.elevation + CAMERA_ANGLE;
+
+                        bearing += TURRET_STARTING_ANGLE + Math.toDegrees(heading) + (turretPos - 0.5) * (1/TURRET_TICKS_PER_DEGREE);   // in degrees
+                        bearing = Math.toRadians(bearing);
+                        elevation = Math.toRadians(elevation);
+
+                        if(((AprilTagClusterDetection) detection).metadata.name.equals(targetTagId()[0])){
+                            if(tagA.isFound() && !gamepad2.a){
+                                tagA.update(0.1, xPos, yPos, bearing, elevation, camRange);
+                            }else{
+                                tagA.update(1, xPos, yPos, bearing, elevation, camRange);
+                            }
+                            if(tagA.status() == ApriltagPos.Status.ACTIVE){
+                                tagS.setZ(29);
+                                tagS.setStatus(ApriltagPos.Status.INACTIVE);
+                            }
+                            if(tagA.status() == ApriltagPos.Status.INACTIVE){
+                                tagS.setZ(48);
+                                tagS.setStatus(ApriltagPos.Status.ACTIVE);
+                            }
+                            telemetry.addData("Bearing to goal", detection.ftcPose.bearing);
+
+                            continue;
+                        }
+                        if(((AprilTagClusterDetection) detection).metadata.name.equals(targetTagId()[1])){
+                            if(tagS.isFound() && !gamepad2.a){
+                                tagS.update(0.1, xPos, yPos, bearing, elevation, camRange);
+                            }else{
+                                tagS.update(1, xPos, yPos, bearing, elevation, camRange);
+                            }
+                            if(tagS.status() == ApriltagPos.Status.ACTIVE){
+                                tagA.setZ(29);
+                                tagA.setStatus(ApriltagPos.Status.INACTIVE);
+                            }
+                            if(tagS.status() == ApriltagPos.Status.INACTIVE){
+                                tagA.setZ(48);
+                                tagA.setStatus(ApriltagPos.Status.ACTIVE);
+                            }
+                            continue;
+                        }
+                    }
+                }
+
+                if(tagS.status() == ApriltagPos.Status.ACTIVE){
+                    turretTarget = tagS.findAngle(xPos, yPos);
+                    range = tagS.findRange(xPos, yPos);
+                }else {
+                    turretTarget = tagA.findAngle(xPos, yPos);
+                    range = tagA.findRange(xPos, yPos);
+                }
+
+                turretTarget = turretTarget - TURRET_STARTING_ANGLE - Math.toDegrees(heading);
+
+                turretTarget = TURRET_TICKS_PER_DEGREE * (turretTarget) + 0.5; // convert to encoder ticks + test
+                if (turretTarget > TURRET_MAX_TICKS + (TURRET_TICKS_PER_DEGREE) * 30.0) { //wrap angle
+                    turretTarget -= 360 * TURRET_TICKS_PER_DEGREE;
+                } else if (turretTarget < TURRET_MIN_TICKS - (TURRET_TICKS_PER_DEGREE) * 30.0) {
+                    turretTarget += 360 * TURRET_TICKS_PER_DEGREE;
+                }
+
+                // hardware limit
+                turretTarget = Range.clip(turretTarget, TURRET_MIN_TICKS, TURRET_MAX_TICKS); //(Math.toDegrees(Math.atan(3.5 / range)));
 
 
             })

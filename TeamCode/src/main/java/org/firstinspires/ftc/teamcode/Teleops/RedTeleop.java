@@ -21,7 +21,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
 import org.firstinspires.ftc.teamcode.subsystems.ApriltagPos;
-import org.firstinspires.ftc.teamcode.subsystems.RobotConstants;
+import static org.firstinspires.ftc.teamcode.subsystems.RobotConstants.*;
 import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
@@ -92,18 +92,18 @@ public class RedTeleop extends LinearOpMode {
     private double leadK, shootXPos, shootYPos;
     private double headingOffset = 0;
     private final double startingAngle = 0; // angle from straight forward (counterclockwise in degrees)
-    private final double lowLimit = RobotConstants.TURRET_MIN_TICKS;
-    private final double highLimit = RobotConstants.TURRET_MAX_TICKS;
+    private final double lowLimit = TURRET_MIN_TICKS;
+    private final double highLimit = TURRET_MAX_TICKS;
     private ElapsedTime turretTimer = new ElapsedTime();
     private boolean timerReset = false;
 
 
     private ElapsedTime clickCD = new ElapsedTime();
-    PIDFCoefficients fwPID = new PIDFCoefficients(RobotConstants.FLYWHEEL_P, RobotConstants.FLYWHEEL_I, RobotConstants.FLYWHEEL_D, RobotConstants.FLYWHEEL_F);
+    PIDFCoefficients fwPID = new PIDFCoefficients(FLYWHEEL_P, FLYWHEEL_I, FLYWHEEL_D, FLYWHEEL_F);
     //protected GoalPos createGoal() {return new GoalPos(30, 50, 15.5);} //update
 
     protected String[] targetTagId() {
-        return new String[]{RobotConstants.TAG_RA, RobotConstants.TAG_RS};
+        return new String[]{TAG_RA, TAG_RS};
     }
 
     @Override
@@ -116,31 +116,31 @@ public class RedTeleop extends LinearOpMode {
         follower = Constants.create(hardwareMap);
         follower.setPose(new Pose(0,0,Math.toRadians(0)));
 
-        intake = hardwareMap.get(DcMotorEx.class, RobotConstants.INTAKE_MOTOR);
+        intake = hardwareMap.get(DcMotorEx.class, INTAKE_MOTOR);
         intake.setDirection(DcMotorEx.Direction.FORWARD);
 
-        transfer = hardwareMap.get(DcMotorEx.class, RobotConstants.TRANSFER_MOTOR);
+        transfer = hardwareMap.get(DcMotorEx.class, TRANSFER_MOTOR);
         transfer.setDirection(DcMotorEx.Direction.FORWARD);
 
-        flyWheel1 = hardwareMap.get(DcMotorEx.class, RobotConstants.FLYWHEEL1);
+        flyWheel1 = hardwareMap.get(DcMotorEx.class, FLYWHEEL1);
         flyWheel1.setDirection(DcMotorEx.Direction.FORWARD);
         flyWheel1.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         flyWheel1.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,fwPID);
 
-        flyWheel2 = hardwareMap.get(DcMotorEx.class, RobotConstants.FLYWHEEL2);
+        flyWheel2 = hardwareMap.get(DcMotorEx.class, FLYWHEEL2);
         flyWheel2.setDirection(DcMotorEx.Direction.FORWARD);
         flyWheel2.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         flyWheel2.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,fwPID);
 
 
-        turret = hardwareMap.get(Servo.class, RobotConstants.TURRET_MOTOR);
+        turret = hardwareMap.get(Servo.class, TURRET_MOTOR);
         turret.setDirection(Servo.Direction.REVERSE);
         turret.setPosition(0.5);
 
-        stopper = hardwareMap.get(Servo.class, RobotConstants.STOPPER_SERVO);
+        stopper = hardwareMap.get(Servo.class, STOPPER_SERVO);
         stopper.setDirection(Servo.Direction.FORWARD);
 
-        flowerThing = hardwareMap.get(Servo.class, RobotConstants.FLOWER_THING);
+        flowerThing = hardwareMap.get(Servo.class, FLOWER_THING);
         flowerThing.setDirection(Servo.Direction.REVERSE);
         flowerThing.setPosition(0.45);
 
@@ -326,7 +326,7 @@ public class RedTeleop extends LinearOpMode {
         // Configure exposure
         if (exposureControl != null && exposureControl.isModeSupported(ExposureControl.Mode.Manual)) {
             exposureControl.setMode(ExposureControl.Mode.Manual);
-            exposureControl.setExposure(RobotConstants.CAMERA_EXPOSURE_MS, TimeUnit.MILLISECONDS);
+            exposureControl.setExposure(CAMERA_EXPOSURE_MS, TimeUnit.MILLISECONDS);
         }
     }
 
@@ -352,11 +352,11 @@ public class RedTeleop extends LinearOpMode {
         for (AprilTagDetection detection : detectedTags) {
             if (detection instanceof AprilTagClusterDetection) {
                 telemetry.addData("TAGS", ((AprilTagClusterDetection) detection).metadata.name);
-                camRange =  detection.ftcPose.range - 4.31319 - RobotConstants.CAMERA_FORWARD_OFFSET_IN;
+                camRange =  detection.ftcPose.range - 4.31319 - CAMERA_FORWARD_OFFSET_IN;
                 bearing = -detection.ftcPose.bearing; //temp change
-                elevation =  -detection.ftcPose.elevation + RobotConstants.CAMERA_ANGLE;
+                elevation =  -detection.ftcPose.elevation + CAMERA_ANGLE;
 
-                bearing += startingAngle + Math.toDegrees(heading) + (turretPos - 0.5) * (1/RobotConstants.TURRET_TICKS_PER_DEGREE);   // in degrees
+                bearing += startingAngle + Math.toDegrees(heading) + (turretPos - 0.5) * (1/TURRET_TICKS_PER_DEGREE);   // in degrees
                 bearing = Math.toRadians(bearing);
                 elevation = Math.toRadians(elevation);
 
@@ -407,11 +407,11 @@ public class RedTeleop extends LinearOpMode {
 
         turretTarget = turretTarget - startingAngle - Math.toDegrees(heading);
 
-        turretTarget = RobotConstants.TURRET_TICKS_PER_DEGREE * (turretTarget) + 0.5; // convert to encoder ticks + test
-        if (turretTarget > highLimit + (RobotConstants.TURRET_TICKS_PER_DEGREE) * 30.0) { //wrap angle
-            turretTarget -= 360 * RobotConstants.TURRET_TICKS_PER_DEGREE;
-        } else if (turretTarget < lowLimit - (RobotConstants.TURRET_TICKS_PER_DEGREE) * 30.0) {
-            turretTarget += 360 * RobotConstants.TURRET_TICKS_PER_DEGREE;
+        turretTarget = TURRET_TICKS_PER_DEGREE * (turretTarget) + 0.5; // convert to encoder ticks + test
+        if (turretTarget > highLimit + (TURRET_TICKS_PER_DEGREE) * 30.0) { //wrap angle
+            turretTarget -= 360 * TURRET_TICKS_PER_DEGREE;
+        } else if (turretTarget < lowLimit - (TURRET_TICKS_PER_DEGREE) * 30.0) {
+            turretTarget += 360 * TURRET_TICKS_PER_DEGREE;
         }
 
         // hardware limit

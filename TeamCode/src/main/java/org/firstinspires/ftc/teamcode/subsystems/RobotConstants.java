@@ -19,6 +19,7 @@ public final class RobotConstants {
     public static final double FLYWHEEL_I = 0;
     public static final double FLYWHEEL_D = 0;
     public static final double FLYWHEEL_F = 10.5;
+    public static final double TURRET_STARTING_ANGLE = 0.0; // starting degrees from straight forward, clockwise is negative
     public static final double TURRET_MIN_TICKS = 0.0;
     public static final double TURRET_MAX_TICKS = 0.6;
     public static final double TURRET_TICKS_PER_DEGREE = 0.5/180.0;
