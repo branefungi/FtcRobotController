@@ -4,11 +4,16 @@ import androidx.annotation.NonNull;
 
 public class ApriltagPos {
     private boolean found;
-    private double a;
-    private double b;
-    private double c;
+    private double x;
+    private double y;
+    private double z;
+    private double zLast;
+    private double zV;
+    private double zVLast;
     public enum Status{
         ACTIVE,
+        RISING,
+        FALLING,
         INACTIVE,
         NEITHER
     }
@@ -16,22 +21,25 @@ public class ApriltagPos {
 
     public ApriltagPos(double X, double Y, double Z) {
         found = false;
-        a = X;
-        b = Y;
-        c = Z;
+        x = X;
+        y = Y;
+        z = Z;
+        zLast = Double.NaN;
+        zV = Double.NaN;
+        zVLast = Double.NaN;
         status = Status.NEITHER;
     }
 
     public void setX(double n) {
-        a = n;
+        x = n;
     }
 
     public void setY(double n) {
-        b = n;
+        y = n;
     }
 
     public void setZ(double n) {
-        c = n;
+        z = n;
     }
 
     public void setStatus(Status status){
@@ -43,15 +51,15 @@ public class ApriltagPos {
     }
 
     public double x() {
-        return a;
+        return x;
     }
 
     public double y() {
-        return b;
+        return y;
     }
 
     public double z(){
-        return c;
+        return z;
     }
 
     public Status status(){
@@ -70,19 +78,20 @@ public class ApriltagPos {
 
     public void update(double alpha, double x, double y, double heading, double elevation, double dist){
         double phi = Math.PI/2 - elevation;
-        double a2 = x + dist * Math.cos(heading) * Math.sin(phi);
-        double b2 = y + dist * Math.sin(heading) * Math.sin(phi);
-        double c2 = RobotConstants.CAMERA_HEIGHT + dist * Math.cos(phi);
-        if(Double.isFinite(a2) && Double.isFinite(b2) && Double.isFinite(c2)) {
+        double x2 = x + dist * Math.cos(heading) * Math.sin(phi);
+        double y2 = y + dist * Math.sin(heading) * Math.sin(phi);
+        double z2 = RobotConstants.CAMERA_HEIGHT + dist * Math.cos(phi);
+        if(Double.isFinite(x2) && Double.isFinite(y2) && Double.isFinite(z2)) {
             found = true;
-            a = a * (1 - alpha) + a2 * alpha;
-            b = b * (1 - alpha) + b2 * alpha;
-            c = c * (1 - alpha) + c2 * alpha;
+            zLast = z;
+            x = x * (1 - alpha) + x2 * alpha;
+            y = y * (1 - alpha) + y2 * alpha;
+            z = z * (1 - alpha) + z2 * alpha;
         }
         if(found){
-            if(c > 35) {
+            if(z > 48) {
                 status = Status.ACTIVE;
-            }else if(c < 30){
+            }else if(z < 33){
                 status = Status.INACTIVE;
             }else{
                 status = Status.NEITHER;
@@ -90,17 +99,17 @@ public class ApriltagPos {
         }
     }
 
-    public double findRange(double x, double y){
+    public double findRange(double X, double Y){
         return Math.sqrt(
-                Math.pow(a - x, 2) + Math.pow(b - y, 2)
+                Math.pow(x - X, 2) + Math.pow(y - Y, 2)
         );
     }
-    public double findAngle(double x, double y) {
-        return Math.toDegrees(Math.atan2((b - y), (a - x)));
+    public double findAngle(double X, double Y) {
+        return Math.toDegrees(Math.atan2((y - Y), (x - X)));
     }
 
     @NonNull
     public String toString() {
-        return "(" + Math.round(a * 100)/100.0 + "," + Math.round(b * 100)/100.0 + "," + Math.round(c * 100)/100.0 + ")";
+        return "(" + Math.round(x * 100)/100.0 + "," + Math.round(y * 100)/100.0 + "," + Math.round(z * 100)/100.0 + ")";
     }
 }
