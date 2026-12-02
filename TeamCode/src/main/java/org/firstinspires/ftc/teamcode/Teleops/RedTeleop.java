@@ -17,6 +17,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.ExposureControl;
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
 import org.firstinspires.ftc.teamcode.subsystems.ApriltagPos;
@@ -52,6 +53,7 @@ public class RedTeleop extends LinearOpMode {
     double feedPower = 1;
 
     boolean useWebcam = true;
+    boolean isStalled = false;
     double intakePower = 0;
     double FWTarget1 = 0;
     double FWTarget2 = 0;
@@ -259,12 +261,14 @@ public class RedTeleop extends LinearOpMode {
             // apply final values
             intake.setPower(intakePower);
 
-            if(gamepad1.left_trigger > 0.1){
+            if(gamepad1.left_trigger > 0.1 && (transfer.getVelocity() < 20 && transfer.getCurrent(CurrentUnit.AMPS) > 6 || isStalled)){
                 transfer.setPower(0);
+                isStalled = true;
             }
             else{
                 transfer.setPower(intakePower*1.4);
             }
+
             flyWheel1.setVelocity(FWTarget1);
             flyWheel2.setVelocity(FWTarget2);
             stopper.setPosition(stopperPos);
@@ -289,7 +293,7 @@ public class RedTeleop extends LinearOpMode {
                 .setLensIntrinsics(448.64, 539.04, 320.0, 240.0)
                 .build();
 
-        aprilTag.setDecimation(2);
+        aprilTag.setDecimation(1);
 
         // Create VisionPortal
         VisionPortal.Builder builder = new VisionPortal.Builder();
@@ -308,6 +312,7 @@ public class RedTeleop extends LinearOpMode {
 
         // Add AprilTag processor
         builder.addProcessor(aprilTag);
+
 
         // Initialize camera
         visionPortal = builder.build();
@@ -354,18 +359,11 @@ public class RedTeleop extends LinearOpMode {
     }
 
     public void aiming(List<AprilTagDetection> detectedTags){
-        tagA.updateFoundStatus();
-        tagS.updateFoundStatus();
         for (AprilTagDetection detection : detectedTags) {
             if (detection instanceof AprilTagClusterDetection) {
                 telemetry.addData("TAGS", ((AprilTagClusterDetection) detection).metadata.name);
-                //test change from 0.665 * Math.sqrt(...
-                camRange = 0.665 * Math.sqrt(
-                        Math.pow(detection.ftcPose.x, 2) +
-                                Math.pow(detection.ftcPose.y, 2) +
-                                Math.pow(detection.ftcPose.z, 2)
-                ) - RobotConstants.CAMERA_FORWARD_OFFSET_IN;
-                bearing = -(34.0/30.0) * detection.ftcPose.bearing; //temp change
+                camRange =  detection.ftcPose.range - 4.31319 - RobotConstants.CAMERA_FORWARD_OFFSET_IN;
+                bearing = -detection.ftcPose.bearing; //temp change
                 elevation =  -detection.ftcPose.elevation + RobotConstants.CAMERA_ANGLE;
 
                 bearing += startingAngle + Math.toDegrees(heading) + (turretPos - 0.5) * (1/RobotConstants.TURRET_TICKS_PER_DEGREE);   // in degrees
@@ -374,7 +372,7 @@ public class RedTeleop extends LinearOpMode {
 
                 if(((AprilTagClusterDetection) detection).metadata.name.equals(targetTagId()[0])){
                     if(tagA.isFound() && !gamepad2.a){
-                        tagA.update(0.2, xPos, yPos, bearing, elevation, camRange);
+                        tagA.update(0.1, xPos, yPos, bearing, elevation, camRange);
                     }else{
                         tagA.update(1, xPos, yPos, bearing, elevation, camRange);
                     }
@@ -392,7 +390,7 @@ public class RedTeleop extends LinearOpMode {
                 }
                 if(((AprilTagClusterDetection) detection).metadata.name.equals(targetTagId()[1])){
                     if(tagS.isFound() && !gamepad2.a){
-                        tagS.update(0.2, xPos, yPos, bearing, elevation, camRange);
+                        tagS.update(0.1, xPos, yPos, bearing, elevation, camRange);
                     }else{
                         tagS.update(1, xPos, yPos, bearing, elevation, camRange);
                     }
@@ -460,14 +458,14 @@ public class RedTeleop extends LinearOpMode {
             FWTarget2 = range * 0 + 800;
             feedPower = 1;
         } else {
-            FWTarget1 = range * 5 + 625 ;
-            FWTarget2 = range * 5 + 925 ;
+            FWTarget1 = -3.3333*range +840;
+            FWTarget2 = 15*range +535;
             feedPower = 0.75;
         }
 
 
         if (gamepad1.x) {
-
+            isStalled = false;
             //setting target velocity
             if(Math.abs(FWV1) >= Math.abs(FWTarget1) && Math.abs(FWV2) >= Math.abs(FWTarget2)){
 
@@ -492,7 +490,7 @@ public class RedTeleop extends LinearOpMode {
 
 
     public void botTelemetry(){
-        /*
+
         telemetry.addData("range", range);
         telemetry.addData("xPos", xPos);
         telemetry.addData("yPos", yPos);
@@ -513,23 +511,7 @@ public class RedTeleop extends LinearOpMode {
         telemetry.addData("turret target", turretTarget);
         telemetry.addData("Turret Ticks", turret.getPosition());
 
-         */
-        telemetry.addData("Goal A X", tagA.x());
-        telemetry.addData("Goal A Y", tagA.y());
-        telemetry.addData("Goal A Z", tagA.z());
-
-        telemetry.addData("Goal S X", tagS.x());
-        telemetry.addData("Goal S Y", tagS.y());
-        telemetry.addData("Goal S Z", tagS.z());
-
-        telemetry.addData("Selected Range", range);
-        telemetry.addData("Range A", rangeRA);
-        telemetry.addData("Range S", rangeRS);
-
-        telemetry.addData("Camera Range", camRange);
-        telemetry.addData("Bearing", Math.toDegrees(bearing));
         telemetry.update();
-
 
 
 
