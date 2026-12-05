@@ -364,7 +364,6 @@ public class RedTeleop extends LinearOpMode {
         // find relevant detections
         for (AprilTagDetection detection : detectedTags) {
             if (detection instanceof AprilTagClusterDetection) {
-                telemetry.addData("TAGS", ((AprilTagClusterDetection) detection).metadata.name);
                 camRange =  detection.ftcPose.range - 4.31319 - CAMERA_FORWARD_OFFSET_IN;
                 bearing = -detection.ftcPose.bearing;
                 elevation =  -detection.ftcPose.elevation + CAMERA_ANGLE;
