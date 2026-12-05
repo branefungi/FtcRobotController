@@ -171,8 +171,19 @@ public class RedOuter extends LinearOpMode {
         flyWheel2.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         flyWheel2.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,fwPID);
 
-        waitForStart();
+        turret = hardwareMap.get(Servo.class, TURRET_MOTOR);
+        turret.setDirection(Servo.Direction.REVERSE);
+        turret.setPosition(0.5);
+
+        stopper = hardwareMap.get(Servo.class, STOPPER_SERVO);
+        stopper.setDirection(Servo.Direction.FORWARD);
+
+        flowerThing = hardwareMap.get(Servo.class, FLOWER_THING);
+        flowerThing.setDirection(Servo.Direction.REVERSE);
+        flowerThing.setPosition(0.45);
         initWebcam();
+        waitForStart();
+
         createAutoCommands();
         while (opModeIsActive()) {
             follower.update();
@@ -245,17 +256,18 @@ public class RedOuter extends LinearOpMode {
                         camStreamingTime = opModeTimer.milliseconds();
                         streamStarted = true;
                     }
-                    if (opModeTimer.milliseconds() > camStreamingTime + 500) {
+                    if (opModeTimer.milliseconds() > camStreamingTime + 500 && streamStarted) {
                         ExposureControl exposureControl = visionPortal.getCameraControl(ExposureControl.class);
-
+                        telemetry.addData("Camera state: ", visionPortal.getCameraState());
                         // Configure exposure
                         if (exposureControl != null && exposureControl.isModeSupported(ExposureControl.Mode.Manual)) {
                             exposureControl.setMode(ExposureControl.Mode.Manual);
                             exposureControl.setExposure(CAMERA_EXPOSURE_MS, TimeUnit.MILLISECONDS);
+                            cameraSettingsApplied = true;
                         }
                     }
                 })
-                .setDone(() -> streamStarted && !cameraSettingsApplied);
+                .setDone(() -> streamStarted && cameraSettingsApplied);
     }
     private Command Aim(){
         return Command.build()

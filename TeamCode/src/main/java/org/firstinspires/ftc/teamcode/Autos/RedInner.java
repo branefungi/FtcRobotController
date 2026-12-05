@@ -149,8 +149,11 @@ public class RedInner extends LinearOpMode {
 
 
     public void runOpMode() throws InterruptedException {
-
         Scheduler.reset();
+
+        tagA = new ApriltagPos(30, 0, 54);
+        tagS = new ApriltagPos(56, 0, 28);
+
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
         follower.update();
@@ -172,8 +175,19 @@ public class RedInner extends LinearOpMode {
         flyWheel2.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         flyWheel2.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,fwPID);
 
-        waitForStart();
+        turret = hardwareMap.get(Servo.class, TURRET_MOTOR);
+        turret.setDirection(Servo.Direction.REVERSE);
+        turret.setPosition(0.5);
+
+        stopper = hardwareMap.get(Servo.class, STOPPER_SERVO);
+        stopper.setDirection(Servo.Direction.FORWARD);
+
+        flowerThing = hardwareMap.get(Servo.class, FLOWER_THING);
+        flowerThing.setDirection(Servo.Direction.REVERSE);
+        flowerThing.setPosition(0.45);
         initWebcam();
+        waitForStart();
+
         createAutoCommands();
         while (opModeIsActive()) {
             follower.update();
