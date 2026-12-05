@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.Autos;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
+import static com.pedropathing.ivy.commands.Commands.branch;
 import static com.pedropathing.ivy.commands.Commands.conditional;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
@@ -41,8 +42,10 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 
 @Autonomous(name = "RED Outer", group = "Autos")
 public class RedOuter extends LinearOpMode {
@@ -85,13 +88,13 @@ public class RedOuter extends LinearOpMode {
     double FWV1;
     double FWV2;
 
-    double turretTarget;
-    double flowerThingPos;
-    double intakePower;
-    double transferPower;
-    double FWTarget1;
-    double FWTarget2;
-    double stopperPos;
+    double turretTarget = 0.27;
+    double flowerThingPos = 0.45;
+    double intakePower = 0;
+    double transferPower = 0;
+    double FWTarget1 = 0;
+    double FWTarget2 = 0;
+    double stopperPos = 0.61;
     PIDFCoefficients fwPID = new PIDFCoefficients(FLYWHEEL_P, FLYWHEEL_I, FLYWHEEL_D, FLYWHEEL_F);
 
     protected String[] targetTagId() {
@@ -100,47 +103,63 @@ public class RedOuter extends LinearOpMode {
 
 
     protected Pose start = p.of(62, 9, 180);
-    protected Pose garden = p.of(9, 9, 180);
-    protected Pose shoot = p.of(30,10,180);
-    protected Pose park1 = p.of(16, 87, 180);
-    protected Pose park2 = p.of(16, 87, 180);//not updated
+    protected Pose garden = p.of(10.2, 9, 180);
+    //protected Pose gardenIntake = p.of(8.5, 8.7, 270);
+    protected Pose farShoot = p.of(35,125,270);
+    protected Pose farShootC = p.of(33, 33, 270);
+    protected Pose flower = p.of(35, 48.5, 180);
+    protected Pose flowerIntake = p.of(14.5, 48.5, 180);
+    protected Pose park = p.of(18, 91, 180);
 
 
     protected Path moveGarden(){
         Pose currentPose = follower.pose();
-        return line(currentPose, garden).constant(garden);
+        return line(currentPose, garden).linear(currentPose, garden);
+    }
+//    protected Path moveGardenIntake(){
+//        Pose currentPose = follower.pose();
+//        return line(currentPose, gardenIntake).constant(garden);
+//    }
+    protected Path moveFlower(){
+        Pose currentPose = follower.pose();
+        return line(farShoot, flower).linear(currentPose, flower);
+    }
+    protected Path moveFlowerIntake(){
+        Pose currentPose = follower.pose();
+        return line(currentPose, flowerIntake).linear(currentPose, flower);
     }
 
-    protected Path moveShoot(){
+    protected Path moveFarShoot(){
         Pose currentPose = follower.pose();
-        return line(currentPose, shoot).constant(garden);
+        return curve(garden, farShootC, farShoot).linear(garden, farShoot);
     }
 
-    protected Path moveParks1(){
+    protected Path movePark(){
         Pose currentPose = follower.pose();
-        return line(currentPose, park1).constant(garden);
+        return line(currentPose, park).constant(garden);
     }
 
-    protected Path moveParks2(){
-        Pose currentPose = follower.pose();
-        return line(currentPose, park2).constant(garden);
-    }
 
     protected void createAutoCommands() {
         schedule(
                 parallel(
                         sequential(SetupCamera(), Aim()),
                         sequential( // START MAIN SEQUENCE
-                                waitMs(5000),
-                                //follow(follower, moveGarden()),
-                                Fire(5000),
-                                waitUntil(() ->opModeTimer.seconds() > 25),
-                                conditional(
-                                        () -> true,
-                                        follow(follower, moveParks1()),
-                                        follow(follower, moveParks2())
-                                )
-
+                                waitUntil(() -> tagA.status() == ApriltagPos.Status.ACTIVE || tagS.status() == ApriltagPos.Status.ACTIVE),
+                                Fire(3000),
+                                parallel(follow(follower, moveGarden()),
+                                        IntakeOn()),
+                                waitMs(1000),
+                                IntakeOff(),
+                                follow(follower, moveFarShoot()),
+                                Fire(3000),
+                                parallel(sequential(follow(follower, moveFlower()), follow(follower, moveFlowerIntake())),
+                                        sequential(waitMs(500), IntakeOn()), FlowerOn()),
+                                waitMs(4000),
+                                IntakeOff(),
+                                parallel(follow(follower, moveFarShoot()),sequential(waitMs(500), FlowerOff())),
+                                Fire(3000),
+                                follow(follower, movePark())
                         )
                 )
         );
@@ -175,7 +194,7 @@ public class RedOuter extends LinearOpMode {
 
         turret = hardwareMap.get(Servo.class, TURRET_MOTOR);
         turret.setDirection(Servo.Direction.REVERSE);
-        turret.setPosition(0.5);
+        turret.setPosition(0.27);
 
         stopper = hardwareMap.get(Servo.class, STOPPER_SERVO);
         stopper.setDirection(Servo.Direction.FORWARD);
@@ -284,7 +303,7 @@ public class RedOuter extends LinearOpMode {
                             double bearing = -detection.ftcPose.bearing; //temp change
                             double elevation =  -detection.ftcPose.elevation + CAMERA_ANGLE;
 
-                            bearing += TURRET_STARTING_ANGLE + Math.toDegrees(heading) + (turretPos - 0.5) * (1/TURRET_TICKS_PER_DEGREE);   // in degrees
+                            bearing += TURRET_STARTING_ANGLE + Math.toDegrees(heading) + (turretPos - TURRET_CENTER) * (1/TURRET_TICKS_PER_DEGREE);   // in degrees
                             bearing = Math.toRadians(bearing);
                             elevation = Math.toRadians(elevation);
 
@@ -335,7 +354,7 @@ public class RedOuter extends LinearOpMode {
 
                     turretTarget = turretTarget - TURRET_STARTING_ANGLE - Math.toDegrees(heading);
 
-                    turretTarget = TURRET_TICKS_PER_DEGREE * (turretTarget) + 0.5; // convert to encoder ticks + test
+                    turretTarget = TURRET_TICKS_PER_DEGREE * (turretTarget) + TURRET_CENTER; // convert to encoder ticks + test
                     if (turretTarget > TURRET_MAX_TICKS + (TURRET_TICKS_PER_DEGREE) * 30.0) { //wrap angle
                         turretTarget -= 360 * TURRET_TICKS_PER_DEGREE;
                     } else if (turretTarget < TURRET_MIN_TICKS - (TURRET_TICKS_PER_DEGREE) * 30.0) {
@@ -349,14 +368,14 @@ public class RedOuter extends LinearOpMode {
                 })
                 .setDone(() -> opModeTimer.seconds() > 29.5 || isStopRequested())
                 .setEnd(endCondition -> {
-                    turretTarget = 0.5;
+                    turretTarget = TURRET_CENTER;
                 });
     }
 
     private Command IntakeOn(){
         return Command.build()
                 .setStart(()-> {
-                    stopperPos = 0.35;
+                    stopperPos = 0.42;
                     intakePower = 0.8;
                     if(transfer.getVelocity() < 20 && transfer.getCurrent(CurrentUnit.AMPS) > 6 || isStalled){
                         transferPower = 0;
@@ -386,7 +405,7 @@ public class RedOuter extends LinearOpMode {
     private Command FlowerOff(){
         return Command.build()
                 .setStart(()-> {
-                    intakePower = 0.45;
+                    flowerThingPos = 0.45;
                 })
                 .setDone(()-> true);
     }
@@ -411,11 +430,11 @@ public class RedOuter extends LinearOpMode {
         return Command.build()
                 .setStart(()-> {
                     shootingTimer.reset();
-                    stopperPos = 0.12;  // open
+                    stopperPos = 0.61;  // open
                     isStalled = false;
                     //setting target velocity
-                    FWTarget1 = -3.3333*range +840;
-                    FWTarget2 = 15*range +535;
+                    FWTarget1 = toFWV2(range)[0];
+                    FWTarget2 = toFWV2(range)[1];
                 })
                 .setExecute(()->{
                     if(Math.abs(FWV1) >= Math.abs(FWTarget1) && Math.abs(FWV2) >= Math.abs(FWTarget2)){

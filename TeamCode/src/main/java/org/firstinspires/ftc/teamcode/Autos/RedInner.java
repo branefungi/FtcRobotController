@@ -96,7 +96,6 @@ public class RedInner extends LinearOpMode {
     double FWTarget2;
     double stopperPos;
     PIDFCoefficients fwPID = new PIDFCoefficients(FLYWHEEL_P, FLYWHEEL_I, FLYWHEEL_D, FLYWHEEL_F);
-
     protected String[] targetTagId() {
         return new String[]{TAG_RA, TAG_RS};
     }
@@ -129,14 +128,6 @@ public class RedInner extends LinearOpMode {
                                         sequential(
                                                 waitMs(7000),
                                                 waitUntil(() -> tagA.status() == ApriltagPos.Status.ACTIVE || tagS.status() == ApriltagPos.Status.ACTIVE),
-                                                Command.build().setStart(() -> {
-                                                    if(tagA.status() == ApriltagPos.Status.ACTIVE){
-                                                        side = 1;
-                                                    }
-                                                    if(tagS.status() == ApriltagPos.Status.ACTIVE){
-                                                        side = 2;
-                                                    }
-                                                }).setDone(() -> true),
                                                 conditional(
                                                         () -> side != 0 && opModeTimer.seconds() < 22,
                                                         Fire(4000),
@@ -188,7 +179,7 @@ public class RedInner extends LinearOpMode {
 
         turret = hardwareMap.get(Servo.class, TURRET_MOTOR);
         turret.setDirection(Servo.Direction.REVERSE);
-        turret.setPosition(0.5);
+        turret.setPosition(TURRET_CENTER);
 
         stopper = hardwareMap.get(Servo.class, STOPPER_SERVO);
         stopper.setDirection(Servo.Direction.FORWARD);
@@ -297,12 +288,12 @@ public class RedInner extends LinearOpMode {
                             double bearing = -detection.ftcPose.bearing; //temp change
                             double elevation =  -detection.ftcPose.elevation + CAMERA_ANGLE;
 
-                            bearing += TURRET_STARTING_ANGLE + Math.toDegrees(heading) + (turretPos - 0.5) * (1/TURRET_TICKS_PER_DEGREE);   // in degrees
+                            bearing += TURRET_STARTING_ANGLE + Math.toDegrees(heading) + (turretPos - TURRET_CENTER) * (1/TURRET_TICKS_PER_DEGREE);   // in degrees
                             bearing = Math.toRadians(bearing);
                             elevation = Math.toRadians(elevation);
 
                             if(((AprilTagClusterDetection) detection).metadata.name.equals(targetTagId()[0])){
-                                if(tagA.isFound() && !gamepad2.a){
+                                if(tagA.isFound()){
                                     tagA.update(0.1, xPos, yPos, bearing, elevation, camRange);
                                 }else{
                                     tagA.update(1, xPos, yPos, bearing, elevation, camRange);
@@ -320,7 +311,7 @@ public class RedInner extends LinearOpMode {
                                 continue;
                             }
                             if(((AprilTagClusterDetection) detection).metadata.name.equals(targetTagId()[1])){
-                                if(tagS.isFound() && !gamepad2.a){
+                                if(tagS.isFound()){
                                     tagS.update(0.1, xPos, yPos, bearing, elevation, camRange);
                                 }else{
                                     tagS.update(1, xPos, yPos, bearing, elevation, camRange);
@@ -348,14 +339,14 @@ public class RedInner extends LinearOpMode {
 
                     turretTarget = turretTarget - TURRET_STARTING_ANGLE - Math.toDegrees(heading);
 
-                    turretTarget = TURRET_TICKS_PER_DEGREE * (turretTarget) + 0.5; // convert to encoder ticks + test
+                    turretTarget = TURRET_TICKS_PER_DEGREE * (turretTarget) + TURRET_CENTER; // convert to encoder ticks + test
                     if (turretTarget > TURRET_MAX_TICKS + (TURRET_TICKS_PER_DEGREE) * 50.0) { //wrap angle
                         turretTarget -= 360 * TURRET_TICKS_PER_DEGREE;
                     } else if (turretTarget < TURRET_MIN_TICKS - (TURRET_TICKS_PER_DEGREE) * 50.0) {
                         turretTarget += 360 * TURRET_TICKS_PER_DEGREE;
                     }
                     if(!tagA.isFound() && !tagS.isFound()){
-                        turretTarget = 0.5;
+                        turretTarget = TURRET_CENTER;
 
                     }
 
@@ -366,7 +357,7 @@ public class RedInner extends LinearOpMode {
                 })
                 .setDone(() -> opModeTimer.seconds() > 29 || isStopRequested())
                 .setEnd(endCondition -> {
-                    turretTarget = 0.5;
+                    turretTarget = TURRET_CENTER;
                 });
     }
 
@@ -403,7 +394,7 @@ public class RedInner extends LinearOpMode {
     private Command FlowerOff(){
         return Command.build()
                 .setStart(()-> {
-                    intakePower = 0.45;
+                    flowerThingPos = 0.45;
                 })
                 .setDone(()-> true);
     }
@@ -428,7 +419,7 @@ public class RedInner extends LinearOpMode {
         return Command.build()
                 .setStart(()-> {
                     shootingTimer.reset();
-                    stopperPos = 0.6;  // open
+                    stopperPos = 0.61;  // open
                     isStalled = false;
                     //setting target velocity
                     FWTarget1 = toFWV2(range)[0];

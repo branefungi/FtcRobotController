@@ -7,6 +7,6 @@ import org.firstinspires.ftc.teamcode.subsystems.RobotConstants;
 public class BlueTeleop extends RedTeleop{
     @Override
     protected String[] targetTagId(){
-        return new String[]{RobotConstants.TAG_BA, RobotConstants.TAG_BS};
+        return new String[]{RobotConstants.TAG_BS, RobotConstants.TAG_BA};
     }
 }
