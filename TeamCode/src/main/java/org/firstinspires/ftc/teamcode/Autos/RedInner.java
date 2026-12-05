@@ -86,7 +86,7 @@ public class RedInner extends LinearOpMode {
     double FWV2;
 
     double turretTarget;
-    double flowerThingPos;
+    double flowerThingPos = 0.45;
     double intakePower;
     double transferPower;
     double FWTarget1;
@@ -99,31 +99,32 @@ public class RedInner extends LinearOpMode {
     }
 
 
-    protected Pose start = p.of(62, 9, 180);
-    protected Pose garden = p.of(9, 9, 180);
-    protected Pose shoot = p.of(30,10,180);
-    protected Pose park1 = p.of(16, 87, 180);
-    protected Pose park2 = p.of(16, 87, 180);//not updated
+    protected Pose start = p.of(56, 8, 90);
+    protected Pose garden = p.of(9, 9, 180); //not tuned
+    protected Pose shoot = p.of(30,10,180);  //not tuned
+    protected Pose park1 = p.of(11, 100, 90);
+    protected Pose park1c = p.of(22.76,15.91, 90);
+    protected Pose park2 = p.of(16, 87, 180); //not updated
 
 
     protected Path moveGarden(){
         Pose currentPose = follower.pose();
-        return line(currentPose, garden).constant(garden);
+        return line(currentPose, garden).constant(start);
     }
 
     protected Path moveShoot(){
         Pose currentPose = follower.pose();
-        return line(currentPose, shoot).constant(garden);
+        return line(currentPose, shoot).constant(start);
     }
 
     protected Path moveParks1(){
         Pose currentPose = follower.pose();
-        return line(currentPose, park1).constant(garden);
+        return curve(currentPose, park1c, park1).constant(start);
     }
 
     protected Path moveParks2(){
         Pose currentPose = follower.pose();
-        return line(currentPose, park2).constant(garden);
+        return line(currentPose, park2).constant(start);
     }
 
     protected void createAutoCommands() {
@@ -151,8 +152,8 @@ public class RedInner extends LinearOpMode {
     public void runOpMode() throws InterruptedException {
         Scheduler.reset();
 
-        tagA = new ApriltagPos(30, 0, 54);
-        tagS = new ApriltagPos(56, 0, 28);
+        tagA = new ApriltagPos(0, 30, 54);
+        tagS = new ApriltagPos(0,  56, 28);
 
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
@@ -252,15 +253,12 @@ public class RedInner extends LinearOpMode {
 
     private Command SetupCamera() {
         return Command.build()
-                .setStart(() -> {
-                    // executed on start
-                })
                 .setExecute(() -> {
                     if (!streamStarted && visionPortal.getCameraState() == VisionPortal.CameraState.STREAMING) {
                         camStreamingTime = opModeTimer.milliseconds();
                         streamStarted = true;
                     }
-                    if (opModeTimer.milliseconds() > camStreamingTime + 500) {
+                    if (opModeTimer.milliseconds() > camStreamingTime + 500 && streamStarted) {
                         ExposureControl exposureControl = visionPortal.getCameraControl(ExposureControl.class);
 
                         // Configure exposure
@@ -268,6 +266,7 @@ public class RedInner extends LinearOpMode {
                             exposureControl.setMode(ExposureControl.Mode.Manual);
                             exposureControl.setExposure(CAMERA_EXPOSURE_MS, TimeUnit.MILLISECONDS);
                         }
+                        cameraSettingsApplied = true;
                     }
                 })
                 .setDone(() -> streamStarted && !cameraSettingsApplied);
@@ -337,10 +336,14 @@ public class RedInner extends LinearOpMode {
                     turretTarget = turretTarget - TURRET_STARTING_ANGLE - Math.toDegrees(heading);
 
                     turretTarget = TURRET_TICKS_PER_DEGREE * (turretTarget) + 0.5; // convert to encoder ticks + test
-                    if (turretTarget > TURRET_MAX_TICKS + (TURRET_TICKS_PER_DEGREE) * 30.0) { //wrap angle
+                    if (turretTarget > TURRET_MAX_TICKS + (TURRET_TICKS_PER_DEGREE) * 50.0) { //wrap angle
                         turretTarget -= 360 * TURRET_TICKS_PER_DEGREE;
-                    } else if (turretTarget < TURRET_MIN_TICKS - (TURRET_TICKS_PER_DEGREE) * 30.0) {
+                    } else if (turretTarget < TURRET_MIN_TICKS - (TURRET_TICKS_PER_DEGREE) * 50.0) {
                         turretTarget += 360 * TURRET_TICKS_PER_DEGREE;
+                    }
+                    if(!tagA.isFound() && !tagS.isFound()){
+                        turretTarget = 0.5;
+
                     }
 
                     // hardware limit
@@ -357,7 +360,7 @@ public class RedInner extends LinearOpMode {
     private Command IntakeOn(){
         return Command.build()
                 .setStart(()-> {
-                    stopperPos = 0.35;
+                    stopperPos = 0.42;
                     intakePower = 0.8;
                     if(transfer.getVelocity() < 20 && transfer.getCurrent(CurrentUnit.AMPS) > 6 || isStalled){
                         transferPower = 0;
@@ -412,7 +415,7 @@ public class RedInner extends LinearOpMode {
         return Command.build()
                 .setStart(()-> {
                     shootingTimer.reset();
-                    stopperPos = 0.12;  // open
+                    stopperPos = 0.6;  // open
                     isStalled = false;
                     //setting target velocity
                     FWTarget1 = -3.3333*range +840;

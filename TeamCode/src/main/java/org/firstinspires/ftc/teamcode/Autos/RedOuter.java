@@ -149,6 +149,8 @@ public class RedOuter extends LinearOpMode {
 
 
     public void runOpMode() throws InterruptedException {
+        tagA = new ApriltagPos(30, 0, 54);
+        tagS = new ApriltagPos(56, 0, 28);
 
         Scheduler.reset();
         follower = Constants.create(hardwareMap);

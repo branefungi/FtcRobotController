@@ -347,7 +347,7 @@ public class RedTeleop extends LinearOpMode {
     public void setIntakePower(){
         if (gamepad1.left_trigger > 0.1) {
             stopperPos = 0.42;
-            intakePower = 0.8;
+            intakePower = 1;
         } else if(gamepad1.a){
             stopperPos = 0.57;
             intakePower = -0.3;
@@ -465,7 +465,7 @@ public class RedTeleop extends LinearOpMode {
             //FWTarget1 = -3.3333*range +840;
             //FWTarget2 = 15*range +535;
             FWTarget1 = FWVal1;
-//          FWTarget2 = FWVal2;
+            FWTarget2 = FWVal2;
             feedPower = 1;
         }
 
