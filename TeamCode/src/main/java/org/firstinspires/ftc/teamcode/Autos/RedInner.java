@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.Autos;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
+import static com.pedropathing.ivy.commands.Commands.branch;
 import static com.pedropathing.ivy.commands.Commands.conditional;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
@@ -41,8 +42,10 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 
 @Autonomous(name = "RED Inner", group = "Autos")
 public class RedInner extends LinearOpMode {
@@ -98,24 +101,14 @@ public class RedInner extends LinearOpMode {
         return new String[]{TAG_RA, TAG_RS};
     }
 
+    int side = 0;
+
 
     protected Pose start = p.of(56, 8, 90);
-    protected Pose garden = p.of(9, 9, 180); //not tuned
-    protected Pose shoot = p.of(30,10,180);  //not tuned
-    protected Pose park1 = p.of(11, 100, 90);
+    protected Pose park1 = p.of(11, 95, 90);
     protected Pose park1c = p.of(22.76,15.91, 90);
-    protected Pose park2 = p.of(16, 87, 180); //not updated
-
-
-    protected Path moveGarden(){
-        Pose currentPose = follower.pose();
-        return line(currentPose, garden).constant(start);
-    }
-
-    protected Path moveShoot(){
-        Pose currentPose = follower.pose();
-        return line(currentPose, shoot).constant(start);
-    }
+    protected Pose park2 = p.of(103, 25, 90);
+    protected Pose park2c = p.of(56, 22, 90);
 
     protected Path moveParks1(){
         Pose currentPose = follower.pose();
@@ -124,24 +117,41 @@ public class RedInner extends LinearOpMode {
 
     protected Path moveParks2(){
         Pose currentPose = follower.pose();
-        return line(currentPose, park2).constant(start);
+        return curve(currentPose, park2c, park2).constant(start);
     }
 
     protected void createAutoCommands() {
         schedule(
                 parallel(
                         sequential(SetupCamera(), Aim()),
-                        sequential( // START MAIN SEQUENCE
-                                waitMs(5000),
-                                //follow(follower, moveGarden()),
-                                Fire(5000),
-                                waitUntil(() ->opModeTimer.seconds() > 25),
-                                conditional(
-                                        () -> true,
-                                        follow(follower, moveParks1()),
-                                        follow(follower, moveParks2())
-                                )
+                        sequential(// START MAIN SEQUENCE
+                                parallel(
+                                        sequential(
+                                                waitMs(7000),
+                                                waitUntil(() -> tagA.status() == ApriltagPos.Status.ACTIVE || tagS.status() == ApriltagPos.Status.ACTIVE),
+                                                Command.build().setStart(() -> {
+                                                    if(tagA.status() == ApriltagPos.Status.ACTIVE){
+                                                        side = 1;
+                                                    }
+                                                    if(tagS.status() == ApriltagPos.Status.ACTIVE){
+                                                        side = 2;
+                                                    }
+                                                }).setDone(() -> true),
+                                                conditional(
+                                                        () -> side != 0 && opModeTimer.seconds() < 22,
+                                                        Fire(4000),
+                                                        Command.build()
+                                                )
+                                        ),sequential(
+                                                waitUntil(() -> opModeTimer.seconds() > 25),
 
+                                                branch(new LinkedHashMap<BooleanSupplier, Command>() {{
+                                                    put(() -> side == 1, follow(follower, moveParks1()));
+                                                    put(() -> side == 2, follow(follower, moveParks2()));
+                                                    put(() -> true, Command.build());
+                                                }})
+                                        )
+                                )
                         )
                 )
         );
@@ -152,8 +162,8 @@ public class RedInner extends LinearOpMode {
     public void runOpMode() throws InterruptedException {
         Scheduler.reset();
 
-        tagA = new ApriltagPos(0, 30, 54);
-        tagS = new ApriltagPos(0,  56, 28);
+        tagA = new ApriltagPos(60, 60, 40);
+        tagS = new ApriltagPos(60,  60, 40);
 
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
@@ -182,6 +192,7 @@ public class RedInner extends LinearOpMode {
 
         stopper = hardwareMap.get(Servo.class, STOPPER_SERVO);
         stopper.setDirection(Servo.Direction.FORWARD);
+        stopper.setPosition(0.42);
 
         flowerThing = hardwareMap.get(Servo.class, FLOWER_THING);
         flowerThing.setDirection(Servo.Direction.REVERSE);
@@ -190,6 +201,8 @@ public class RedInner extends LinearOpMode {
         waitForStart();
 
         createAutoCommands();
+
+        opModeTimer.reset();
         while (opModeIsActive()) {
             follower.update();
             pose = follower.pose();
@@ -351,7 +364,7 @@ public class RedInner extends LinearOpMode {
 
 
                 })
-                .setDone(() -> opModeTimer.seconds() > 29.5 || isStopRequested())
+                .setDone(() -> opModeTimer.seconds() > 29 || isStopRequested())
                 .setEnd(endCondition -> {
                     turretTarget = 0.5;
                 });
@@ -418,8 +431,8 @@ public class RedInner extends LinearOpMode {
                     stopperPos = 0.6;  // open
                     isStalled = false;
                     //setting target velocity
-                    FWTarget1 = -3.3333*range +840;
-                    FWTarget2 = 15*range +535;
+                    FWTarget1 = toFWV2(range)[0];
+                    FWTarget2 = toFWV2(range)[1];
                 })
                 .setExecute(()->{
                     if(Math.abs(FWV1) >= Math.abs(FWTarget1) && Math.abs(FWV2) >= Math.abs(FWTarget2)){
@@ -437,6 +450,7 @@ public class RedInner extends LinearOpMode {
     }
 
     public void botTelemetry(){
+        telemetry.addData("SIDE", side);
 
         telemetry.addData("range", range);
         telemetry.addData("xPos", xPos);

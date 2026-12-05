@@ -18,7 +18,7 @@ public final class RobotConstants {
     public static final double FLYWHEEL_P = 200;
     public static final double FLYWHEEL_I = 0;
     public static final double FLYWHEEL_D = 0;
-    public static final double FLYWHEEL_F = 10.5;
+    public static final double FLYWHEEL_F = 5;
     public static final double TURRET_STARTING_ANGLE = 0.0; // starting degrees from straight forward, clockwise is negative
     public static final double TURRET_MIN_TICKS = 0.0;
     public static final double TURRET_MAX_TICKS = 0.7;
@@ -31,4 +31,11 @@ public final class RobotConstants {
     public static final String TAG_RS = "RED SCORING";
     public static final String TAG_BA = "BLUE AUDIENCE";
     public static final String TAG_BS = "BLUE SCORING";
+    public static double[] toFWV2(double range){
+        return new double[]{
+                -3.3333*range +840,
+                15*range +535
+        };
+
+    }
 }

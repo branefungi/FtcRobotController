@@ -1,10 +1,6 @@
 package org.firstinspires.ftc.teamcode.Teleops;
 
 import android.util.Size;
-import android.os.Build;
-import android.os.VibrationEffect;
-import android.os.VibratorManager;
-import android.view.InputDevice;
 
 import com.pedropathing.follower.Follower;
 
@@ -101,9 +97,6 @@ public class RedTeleop extends LinearOpMode {
     private final double lowLimit = TURRET_MIN_TICKS;
     private final double highLimit = TURRET_MAX_TICKS;
     private ElapsedTime turretTimer = new ElapsedTime();
-    private boolean timerReset = false;
-
-
     private ElapsedTime clickCD = new ElapsedTime();
     PIDFCoefficients fwPID = new PIDFCoefficients(FLYWHEEL_P, FLYWHEEL_I, FLYWHEEL_D, FLYWHEEL_F);
     //protected GoalPos createGoal() {return new GoalPos(30, 50, 15.5);} //update
@@ -114,8 +107,8 @@ public class RedTeleop extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        tagA = new ApriltagPos(30, 0, 54);
-        tagS = new ApriltagPos(56, 0, 28);
+        tagA = new ApriltagPos(-23, -38, 54);
+        tagS = new ApriltagPos(3.5, -35, 28);
 
         // initializes movement motors
         drivetrain = new Drivetrain(hardwareMap, gamepad1, telemetry, false, fieldCentric);
@@ -213,7 +206,7 @@ public class RedTeleop extends LinearOpMode {
             if(visionPortal.getCameraState() == VisionPortal.CameraState.STREAMING){
                 List<AprilTagDetection> detectedTags = aprilTag.getDetections();
                 aiming(detectedTags);
-                if(!tagA.isFound() && !tagS.isFound()){
+                if(!tagA.isFound() && !tagS.isFound() || gamepad2.a){
                     turretTarget = 0.5;
 
                 }
@@ -354,29 +347,43 @@ public class RedTeleop extends LinearOpMode {
         }
     }
 
+
     public void aiming(List<AprilTagDetection> detectedTags){
+        if(gamepad2.x){
+            tagS.setZ(28);
+            tagS.setStatus(ApriltagPos.Status.INACTIVE);
+            tagA.setZ(54);
+            tagA.setStatus(ApriltagPos.Status.ACTIVE);
+        }
+        if(gamepad2.y){
+            tagS.setZ(54);
+            tagS.setStatus(ApriltagPos.Status.ACTIVE);
+            tagA.setZ(28);
+            tagA.setStatus(ApriltagPos.Status.INACTIVE);
+        }
+        // find relevant detections
         for (AprilTagDetection detection : detectedTags) {
             if (detection instanceof AprilTagClusterDetection) {
                 telemetry.addData("TAGS", ((AprilTagClusterDetection) detection).metadata.name);
                 camRange =  detection.ftcPose.range - 4.31319 - CAMERA_FORWARD_OFFSET_IN;
-                bearing = -detection.ftcPose.bearing; //temp change
+                bearing = -detection.ftcPose.bearing;
                 elevation =  -detection.ftcPose.elevation + CAMERA_ANGLE;
 
                 bearing += startingAngle + Math.toDegrees(heading) + (turretPos - 0.5) * (1/TURRET_TICKS_PER_DEGREE);   // in degrees
                 bearing = Math.toRadians(bearing);
                 elevation = Math.toRadians(elevation);
-
+                // update if close tag found
                 if(((AprilTagClusterDetection) detection).metadata.name.equals(targetTagId()[0])){
                     if(tagA.isFound() && !gamepad2.a){
                         tagA.update(0.1, xPos, yPos, bearing, elevation, camRange);
                     }else{
                         tagA.update(1, xPos, yPos, bearing, elevation, camRange);
                     }
-                    if(tagA.status() == ApriltagPos.Status.ACTIVE){
+                    if(tagA.status() == ApriltagPos.Status.ACTIVE || gamepad2.x){
                         tagS.setZ(28);
                         tagS.setStatus(ApriltagPos.Status.INACTIVE);
                     }
-                    if(tagA.status() == ApriltagPos.Status.INACTIVE){
+                    if(tagA.status() == ApriltagPos.Status.INACTIVE || gamepad2.y){
                         tagS.setZ(54);
                         tagS.setStatus(ApriltagPos.Status.ACTIVE);
                     }
@@ -384,6 +391,8 @@ public class RedTeleop extends LinearOpMode {
 
                     continue;
                 }
+
+                // update if far tag found
                 if(((AprilTagClusterDetection) detection).metadata.name.equals(targetTagId()[1])){
                     if(tagS.isFound() && !gamepad2.a){
                         tagS.update(0.1, xPos, yPos, bearing, elevation, camRange);
@@ -462,8 +471,8 @@ public class RedTeleop extends LinearOpMode {
             FWTarget2 = range * 0 + 800;
             feedPower = 1;
         } else {
-            //FWTarget1 = -3.3333*range +840;
-            //FWTarget2 = 15*range +535;
+            //FWTarget1 = toFWV2(range)[0];
+            //FWTarget2 = toFWV2(range)[1];
             FWTarget1 = FWVal1;
             FWTarget2 = FWVal2;
             feedPower = 1;
@@ -483,8 +492,6 @@ public class RedTeleop extends LinearOpMode {
                 if(stopper.getPosition() <= stopperPos) {
                     intakePower = feedPower; //Math.min(feedPower + 2 * turretTimer.milliseconds(), feedPower + 500);
                 }
-            }else{
-                timerReset = false;
             }
         } else {
             stopperPos = 0.42; // closed
@@ -500,7 +507,8 @@ public class RedTeleop extends LinearOpMode {
     }
 
     public void botTelemetry(){
-
+        telemetry.addData("FWVal 1", FWVal1);
+        telemetry.addData("FWVal 2", FWVal2);
         telemetry.addData("range", range);
         telemetry.addData("xPos", xPos);
         telemetry.addData("yPos", yPos);
