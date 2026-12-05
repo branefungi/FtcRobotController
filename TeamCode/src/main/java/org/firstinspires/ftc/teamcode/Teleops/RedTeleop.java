@@ -31,12 +31,13 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 //import org.firstinspires.ftc.teamcode.subsystems.GoalPos;
 
 import java.util.List;
+import java.util.Collections;
 import java.util.concurrent.TimeUnit;
 
 @TeleOp(name = "Red Teleop", group = "TeleOp")
 public class RedTeleop extends LinearOpMode {
-    private double p = 200;
-    private double f = 13.1;
+    private double p = FLYWHEEL_P;
+    private double f = FLYWHEEL_F;
     private Drivetrain drivetrain;
     private DcMotorEx intake;
     private DcMotorEx transfer;
@@ -98,10 +99,13 @@ public class RedTeleop extends LinearOpMode {
     private double xPos = 0, yPos = 0, heading = 0;
     private double leadK, shootXPos, shootYPos;
     private double headingOffset = 0;
-    private final double startingAngle = 0; // angle from straight forward (counterclockwise in degrees)
+    private final double startingAngle = TURRET_STARTING_ANGLE; // angle from straight forward (counterclockwise in degrees)
     private final double lowLimit = TURRET_MIN_TICKS;
     private final double highLimit = TURRET_MAX_TICKS;
     private ElapsedTime turretTimer = new ElapsedTime();
+    private double lastSignificantTarget = TURRET_CENTER;
+    private static final double TURRET_SETTLE_MS = 200.0;
+    private static final double TURRET_MOVE_THRESHOLD = 0.015;
     private ElapsedTime clickCD = new ElapsedTime();
     PIDFCoefficients fwPID = new PIDFCoefficients(FLYWHEEL_P, FLYWHEEL_I, FLYWHEEL_D, FLYWHEEL_F);
 
@@ -128,15 +132,15 @@ public class RedTeleop extends LinearOpMode {
         transfer.setDirection(DcMotorEx.Direction.REVERSE);
 
         flyWheel1 = hardwareMap.get(DcMotorEx.class, FLYWHEEL1);
-        flyWheel1.setDirection(DcMotorEx.Direction.FORWARD);
+        flyWheel1.setDirection(DcMotorEx.Direction.REVERSE);
         flyWheel1.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-        flyWheel1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        //flyWheel1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flyWheel1.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,fwPID);
 
         flyWheel2 = hardwareMap.get(DcMotorEx.class, FLYWHEEL2);
-        flyWheel2.setDirection(DcMotorEx.Direction.FORWARD);
+        flyWheel2.setDirection(DcMotorEx.Direction.REVERSE);
         flyWheel2.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-        flyWheel2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        //flyWheel2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flyWheel2.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,fwPID);
 
 
@@ -156,6 +160,7 @@ public class RedTeleop extends LinearOpMode {
         opModeTimer.reset();
 
         clickCD.reset();
+        turretTimer.reset();
 
         while (opModeIsActive()) {
             if (!streamStarted && visionPortal.getCameraState() == VisionPortal.CameraState.STREAMING) {
@@ -197,8 +202,8 @@ public class RedTeleop extends LinearOpMode {
 
             turretPos = turret.getPosition();
 
-            FWV1 = flyWheel1.getVelocity();
-            FWV2 = flyWheel2.getVelocity();
+            FWV1 = -flyWheel1.getVelocity();
+            FWV2 = -flyWheel2.getVelocity();
             // set initial values
             if(!auto && !gamepad1.x){
                 intakePower = 0;
@@ -212,13 +217,17 @@ public class RedTeleop extends LinearOpMode {
 
             //aiming
             if(visionPortal.getCameraState() == VisionPortal.CameraState.STREAMING){
-                List<AprilTagDetection> detectedTags = aprilTag.getDetections();
-                aiming(detectedTags);
+                // Consume each fresh camera frame, even while the turret settles.
+                List<AprilTagDetection> detectedTags = aprilTag.getFreshDetections();
+                if (detectedTags == null || turretTimer.milliseconds() < TURRET_SETTLE_MS) {
+                    aiming(Collections.emptyList());
+                } else {
+                    aiming(detectedTags);
+                }
                 if(!tagA.isFound() && !tagS.isFound() || gamepad2.a){
                     turretTarget = TURRET_CENTER;
 
                 }
-                turret.setPosition(turretTarget);
             }
 //            if(clickCD.seconds() > 0.2){
 //                if(gamepad2.dpad_right){
@@ -229,8 +238,14 @@ public class RedTeleop extends LinearOpMode {
 //                    clickCD.reset();
 //                }
 //            }
-            turretTarget = Range.clip(turretTarget, 0, 1);
+            turretTarget = Range.clip(turretTarget, lowLimit, highLimit);
             turret.setPosition(turretTarget);
+
+            // Pause vision-based goal updates after significant turret movement.
+            if (Math.abs(turretTarget - lastSignificantTarget) > TURRET_MOVE_THRESHOLD) {
+                turretTimer.reset();
+                lastSignificantTarget = turretTarget;
+            }
 
             // intake controls
             if(!gamepad1.x) {
@@ -322,7 +337,7 @@ public class RedTeleop extends LinearOpMode {
         VisionPortal.Builder builder = new VisionPortal.Builder();
 
         // Connect ThriftyCam
-        builder.setCamera(hardwareMap.get(WebcamName.class, "Webcam 1"));
+        builder.setCamera(hardwareMap.get(WebcamName.class, WEBCAM));
 
         // Camera resolution
         builder.setCameraResolution(new Size(640, 480));
@@ -387,6 +402,7 @@ public class RedTeleop extends LinearOpMode {
             tagA.setZ(28);
             tagA.setStatus(ApriltagPos.Status.INACTIVE);
         }
+
         // find relevant detections
         for (AprilTagDetection detection : detectedTags) {
             if (detection instanceof AprilTagClusterDetection) {
@@ -496,10 +512,17 @@ public class RedTeleop extends LinearOpMode {
             FWTarget2 = range * 0 + 800;
             feedPower = 1;
         } else {
-            FWTarget1 = toFWV2(range)[0];
-            FWTarget2 = toFWV2(range)[1];
-//            FWTarget1 = FWVal1;
-//            FWTarget2 = FWVal2;
+            // Use shared flywheel regressions from RobotConstants.
+            double[] targets = toFWV2(range);
+            FWTarget1 = targets[0];
+            FWTarget2 = targets[1];
+            if(gamepad2.left_bumper && gamepad2.right_bumper){
+                FWTarget1 = 700;
+                FWTarget2 = 1000;
+            }
+
+//           FWTarget1 = 700;
+//           FWTarget2 = 1000;
             feedPower = 1;
         }
 
@@ -555,6 +578,18 @@ public class RedTeleop extends LinearOpMode {
         telemetry.addData("turret target", turretTarget);
         telemetry.addData("Turret Ticks", turret.getPosition());
         telemetry.addData("is Deadzone", isDeadzone);
+        telemetry.addData("Turret settling", turretTimer.milliseconds() < TURRET_SETTLE_MS);
+        telemetry.addData("Camera State",
+                visionPortal.getCameraState());
+
+        telemetry.addData("Camera FPS",
+                visionPortal.getFps());
+
+        telemetry.addData("Camera Settings Applied",
+                cameraSettingsApplied);
+
+        telemetry.addData("Raw Tag Count",
+                aprilTag.getDetections().size());
 
 
         telemetry.update();

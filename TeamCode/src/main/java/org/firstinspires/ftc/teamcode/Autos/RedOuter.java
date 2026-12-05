@@ -88,7 +88,7 @@ public class RedOuter extends LinearOpMode {
     double FWV1;
     double FWV2;
 
-    double turretTarget = 0.27;
+    double turretTarget = 0.54;
     double flowerThingPos = 0.45;
     double intakePower = 0;
     double transferPower = 0;
@@ -116,7 +116,7 @@ public class RedOuter extends LinearOpMode {
         Pose currentPose = follower.pose();
         return line(currentPose, garden).linear(currentPose, garden);
     }
-//    protected Path moveGardenIntake(){
+    //    protected Path moveGardenIntake(){
 //        Pose currentPose = follower.pose();
 //        return line(currentPose, gardenIntake).constant(garden);
 //    }
@@ -194,7 +194,7 @@ public class RedOuter extends LinearOpMode {
 
         turret = hardwareMap.get(Servo.class, TURRET_MOTOR);
         turret.setDirection(Servo.Direction.REVERSE);
-        turret.setPosition(0.27);
+        turret.setPosition(turretTarget);
 
         stopper = hardwareMap.get(Servo.class, STOPPER_SERVO);
         stopper.setDirection(Servo.Direction.FORWARD);
@@ -359,6 +359,11 @@ public class RedOuter extends LinearOpMode {
                         turretTarget -= 360 * TURRET_TICKS_PER_DEGREE;
                     } else if (turretTarget < TURRET_MIN_TICKS - (TURRET_TICKS_PER_DEGREE) * 30.0) {
                         turretTarget += 360 * TURRET_TICKS_PER_DEGREE;
+                    }
+
+                    // Hold the starting direction until a tag has been found.
+                    if (!tagA.isFound() && !tagS.isFound()) {
+                        turretTarget = 0.54;
                     }
 
                     // hardware limit

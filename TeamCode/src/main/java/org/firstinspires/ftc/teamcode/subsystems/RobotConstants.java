@@ -36,8 +36,8 @@ public final class RobotConstants {
         return new double[]{
 //                -3.4833*range +840,
 //                15.75*range +535
-                -31.33 * range + 1728.33,
-                33 * range - 70
+                -29.395302238806 * range + 1676.4801,
+                34.492537313433 * range - 110
         };
 
     }

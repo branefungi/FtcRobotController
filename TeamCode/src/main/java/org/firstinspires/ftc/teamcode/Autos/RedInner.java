@@ -88,7 +88,7 @@ public class RedInner extends LinearOpMode {
     double FWV1;
     double FWV2;
 
-    double turretTarget;
+    double turretTarget = TURRET_CENTER;
     double flowerThingPos = 0.45;
     double intakePower;
     double transferPower;
@@ -96,9 +96,11 @@ public class RedInner extends LinearOpMode {
     double FWTarget2;
     double stopperPos;
     PIDFCoefficients fwPID = new PIDFCoefficients(FLYWHEEL_P, FLYWHEEL_I, FLYWHEEL_D, FLYWHEEL_F);
+
     protected String[] targetTagId() {
         return new String[]{TAG_RA, TAG_RS};
     }
+
 
     int side = 0;
 
@@ -129,7 +131,7 @@ public class RedInner extends LinearOpMode {
                                                 waitMs(7000),
                                                 waitUntil(() -> tagA.status() == ApriltagPos.Status.ACTIVE || tagS.status() == ApriltagPos.Status.ACTIVE),
                                                 conditional(
-                                                        () -> side != 0 && opModeTimer.seconds() < 22,
+                                                        () -> opModeTimer.seconds() < 22,
                                                         Fire(4000),
                                                         Command.build()
                                                 )
@@ -159,7 +161,6 @@ public class RedInner extends LinearOpMode {
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
         follower.update();
-
 
         intake = hardwareMap.get(DcMotorEx.class, INTAKE_MOTOR);
         intake.setDirection(DcMotorEx.Direction.FORWARD);
@@ -273,7 +274,7 @@ public class RedInner extends LinearOpMode {
                         cameraSettingsApplied = true;
                     }
                 })
-                .setDone(() -> streamStarted && !cameraSettingsApplied);
+                .setDone(() -> streamStarted && cameraSettingsApplied);
     }
     private Command Aim(){
         return Command.build()
@@ -345,13 +346,14 @@ public class RedInner extends LinearOpMode {
                     } else if (turretTarget < TURRET_MIN_TICKS - (TURRET_TICKS_PER_DEGREE) * 50.0) {
                         turretTarget += 360 * TURRET_TICKS_PER_DEGREE;
                     }
+
                     if(!tagA.isFound() && !tagS.isFound()){
                         turretTarget = TURRET_CENTER;
 
                     }
 
                     // hardware limit
-                    turretTarget = Range.clip(turretTarget, TURRET_MIN_TICKS, TURRET_MAX_TICKS); //(Math.toDegrees(Math.atan(3.5 / range)));
+                    //turretTarget = Range.clip(turretTarget, TURRET_MIN_TICKS, TURRET_MAX_TICKS); //(Math.toDegrees(Math.atan(3.5 / range)));
 
 
                 })
