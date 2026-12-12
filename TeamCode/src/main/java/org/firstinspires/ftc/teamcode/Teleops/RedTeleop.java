@@ -132,13 +132,13 @@ public class RedTeleop extends LinearOpMode {
         transfer.setDirection(DcMotorEx.Direction.REVERSE);
 
         flyWheel1 = hardwareMap.get(DcMotorEx.class, FLYWHEEL1);
-        flyWheel1.setDirection(DcMotorEx.Direction.REVERSE);
+        flyWheel1.setDirection(DcMotorEx.Direction.FORWARD);
         flyWheel1.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         //flyWheel1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flyWheel1.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,fwPID);
 
         flyWheel2 = hardwareMap.get(DcMotorEx.class, FLYWHEEL2);
-        flyWheel2.setDirection(DcMotorEx.Direction.REVERSE);
+        flyWheel2.setDirection(DcMotorEx.Direction.FORWARD);
         flyWheel2.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         //flyWheel2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flyWheel2.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,fwPID);
@@ -202,8 +202,8 @@ public class RedTeleop extends LinearOpMode {
 
             turretPos = turret.getPosition();
 
-            FWV1 = -flyWheel1.getVelocity();
-            FWV2 = -flyWheel2.getVelocity();
+            FWV1 = flyWheel1.getVelocity();
+            FWV2 = flyWheel2.getVelocity();
             // set initial values
             if(!auto && !gamepad1.x){
                 intakePower = 0;

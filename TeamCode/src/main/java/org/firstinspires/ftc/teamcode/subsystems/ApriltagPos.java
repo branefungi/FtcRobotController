@@ -19,6 +19,8 @@ public class ApriltagPos {
     }
     private Status status;
 
+    // last definite gate reading, so the offset doesn't flicker off while z passes through the 33–48 band
+    private Status lastGate;
     public ApriltagPos(double X, double Y, double Z) {
         found = false;
         x = X;
@@ -28,6 +30,7 @@ public class ApriltagPos {
         zV = Double.NaN;
         zVLast = Double.NaN;
         status = Status.NEITHER;
+        lastGate = Status.NEITHER;
     }
 
     public void setX(double n) {
@@ -61,7 +64,7 @@ public class ApriltagPos {
     public double z(){
         return z;
     }
-
+    public Status gate(){ return lastGate; }
     public Status status(){
         return status;
     }
@@ -75,6 +78,25 @@ public class ApriltagPos {
 //        a = (a * weight + a2) / (weight + 1);
 //        b = (b * weight + b2) / (weight + 1);
 //    }
+    /** Field-heading (radians) pointing "back into the goal" for the current gate, or NaN if unknown */
+    private double intoGoalHeading() {
+        switch (lastGate) {
+            case ACTIVE:   return Math.toRadians(RobotConstants.HIVE_INTO_GOAL_ACTIVE_DEG);
+            case INACTIVE: return Math.toRadians(RobotConstants.HIVE_INTO_GOAL_INACTIVE_DEG);
+            default:       return Double.NaN;
+        }
+    }
+
+    /** Aim point = tag position pushed HIVE_OFFSET inches into the goal */
+    public double targetX() {
+        double h = intoGoalHeading();
+        return Double.isNaN(h) ? x : x + RobotConstants.HIVE_OFFSET * Math.cos(h);
+    }
+
+    public double targetY() {
+        double h = intoGoalHeading();
+        return Double.isNaN(h) ? y : y + RobotConstants.HIVE_OFFSET * Math.sin(h);
+    }
 
     public void update(double alpha, double X, double Y, double heading, double elevation, double dist){
         double phi = Math.PI/2 - elevation;
@@ -95,6 +117,9 @@ public class ApriltagPos {
                 status = Status.INACTIVE;
             }else{
                 status = Status.NEITHER;
+            }
+            if (status == Status.ACTIVE || status == Status.INACTIVE) {
+                lastGate = status;
             }
         }
     }

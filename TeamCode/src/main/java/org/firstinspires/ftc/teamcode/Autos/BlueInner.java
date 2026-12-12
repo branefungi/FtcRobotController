@@ -7,7 +7,7 @@ import org.firstinspires.ftc.teamcode.Teleops.RedTeleop;
 import org.firstinspires.ftc.teamcode.subsystems.RobotConstants;
 
 @Autonomous(name = "BLUE Inner", group = "Autos")
-public class BlueInner extends RedTeleop {
+public class BlueInner extends RedInner {
     @Override
     protected String[] targetTagId(){
         return new String[]{RobotConstants.TAG_BS, RobotConstants.TAG_BA};

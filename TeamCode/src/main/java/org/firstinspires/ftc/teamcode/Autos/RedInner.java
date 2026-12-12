@@ -102,11 +102,11 @@ public class RedInner extends LinearOpMode {
     }
 
 
-    int side = 0;
+    int side = 1;
 
 
     protected Pose start = p.of(56, 8, 90);
-    protected Pose park1 = p.of(11, 95, 90);
+    protected Pose park1 = p.of(12.5, 93, 90);
     protected Pose park1c = p.of(22.76,15.91, 90);
     protected Pose park2 = p.of(103, 25, 90);
     protected Pose park2c = p.of(56, 22, 90);
@@ -128,15 +128,15 @@ public class RedInner extends LinearOpMode {
                         sequential(// START MAIN SEQUENCE
                                 parallel(
                                         sequential(
-                                                waitMs(7000),
+                                                waitMs(1000),
                                                 waitUntil(() -> tagA.status() == ApriltagPos.Status.ACTIVE || tagS.status() == ApriltagPos.Status.ACTIVE),
                                                 conditional(
-                                                        () -> opModeTimer.seconds() < 22,
+                                                        () -> opModeTimer.seconds() < 20,
                                                         Fire(4000),
                                                         Command.build()
                                                 )
                                         ),sequential(
-                                                waitUntil(() -> opModeTimer.seconds() > 25),
+                                                waitUntil(() -> opModeTimer.seconds() > 21),
 
                                                 branch(new LinkedHashMap<BooleanSupplier, Command>() {{
                                                     put(() -> side == 1, follow(follower, moveParks1()));

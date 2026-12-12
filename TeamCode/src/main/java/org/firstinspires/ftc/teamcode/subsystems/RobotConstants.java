@@ -14,7 +14,9 @@ public final class RobotConstants {
     public static final String FLAP_SERVO = "flap";
     public static final String WEBCAM = "Webcam 1";
     public static final String FLOWER_THING = "flower thing";
-
+    public static double HIVE_OFFSET = 1.0;                  // inches
+    public static double HIVE_INTO_GOAL_ACTIVE_DEG = 0.0;    // TODO: field heading pointing into goal when ACTIVE gate is up
+    public static double HIVE_INTO_GOAL_INACTIVE_DEG = 0.0;  // TODO: same for INACTIVE
     public static final double FLYWHEEL_P = 210;
     public static final double FLYWHEEL_I = 0;
     public static final double FLYWHEEL_D = 0;
